@@ -1,5 +1,7 @@
 # Live orders through Kafka
 
+[![CI](https://github.com/eduard-paul-danila/live-orders-kafka/actions/workflows/ci.yml/badge.svg)](https://github.com/eduard-paul-danila/live-orders-kafka/actions/workflows/ci.yml)
+
 Watch orders move through three services in real time, then **stop or crash a service from the page** and see that no order is lost and none is processed twice.
 
 **[Try it live](https://orders.eduarddanila.dev)** · [Decisions and trade-offs](https://eduarddanila.dev/work/live-orders-kafka)
