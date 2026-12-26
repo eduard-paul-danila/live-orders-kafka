@@ -22,9 +22,11 @@ services:
     volumes: [kafka-data:/var/lib/kafka/data]
     healthcheck:
       test: /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
-      interval: 5s
+      # Each check starts a JVM, so check often only while Kafka is starting.
+      interval: 60s
+      start_interval: 5s
       timeout: 10s
-      retries: 20
+      retries: 3
       start_period: 3m
 
   postgres:
