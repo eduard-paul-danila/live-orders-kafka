@@ -95,6 +95,36 @@ export class OrdersService {
     return rows[0];
   }
 
+  async openCount(): Promise<number> {
+    const { rows } = await this.db.pool.query(
+      "SELECT count(*)::int AS open FROM orders WHERE status <> 'shipped'",
+    );
+    return rows[0].open;
+  }
+
+  /**
+   * Deletes shipped orders older than `hours`, with everything recorded about them.
+   * Keep it longer than Kafka's own retention: once the ids of handled events are
+   * gone, a redelivered event would be handled again.
+   */
+  async prune(hours: number): Promise<void> {
+    await this.db.pool.query(
+      `WITH old AS (
+         DELETE FROM orders
+          WHERE status = 'shipped' AND placed_at < now() - make_interval(hours => $1) RETURNING id
+       ), old_effects AS (
+         DELETE FROM effects USING old WHERE order_id = old.id
+       ), old_events AS (
+         DELETE FROM outbox USING old WHERE payload->>'orderId' = old.id::text
+         RETURNING (payload->>'eventId')::uuid AS id
+       ), old_skips AS (
+         DELETE FROM skipped_duplicates USING old_events WHERE event_id = old_events.id
+       )
+       DELETE FROM processed_events USING old_events WHERE event_id = old_events.id`,
+      [hours],
+    );
+  }
+
   /** Real events that were already published, used to send Kafka duplicates on demand. */
   async latestPublished(limit: number): Promise<{ topic: string; payload: OrderEvent }[]> {
     const { rows } = await this.db.pool.query(

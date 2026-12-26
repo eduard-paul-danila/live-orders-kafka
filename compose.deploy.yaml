@@ -1,0 +1,61 @@
+# The public demo: docker compose -f compose.yaml -f compose.deploy.yaml up -d --build
+# Publishes no ports. A reverse proxy on the external "web" network reaches live-orders:3000.
+x-limits: &limits
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [backend]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  kafka:
+    restart: unless-stopped
+    ports: !reset []
+    networks: [backend]
+    mem_limit: 900m
+    logging: *logging
+    environment:
+      # Shorter than DEMO_RETENTION_HOURS, so an event is never replayed after its id is forgotten.
+      KAFKA_LOG_RETENTION_HOURS: 3
+      KAFKA_LOG_ROLL_HOURS: 1
+
+  postgres:
+    restart: unless-stopped
+    ports: !reset []
+    networks: [backend]
+    mem_limit: 256m
+    logging: *logging
+
+  services:
+    <<: *limits
+    mem_limit: 512m
+    environment:
+      DEMO_AUTO_RESTART_MS: 20000
+
+  api:
+    <<: *limits
+    ports: !reset []
+    mem_limit: 256m
+    environment:
+      DEMO_MAX_OPEN_ORDERS: 200
+      DEMO_ACTIONS_PER_MINUTE: 60
+      DEMO_RETENTION_HOURS: 6
+
+  web:
+    <<: *limits
+    container_name: live-orders
+    ports: !reset []
+    networks: [backend, web]
+    mem_limit: 256m
+    environment:
+      DEMO_NOTE: >-
+        This demo is shared, so you may see other visitors' orders.
+        A service that somebody stops comes back on its own after 20 seconds.
+
+networks:
+  backend:
+    internal: true
+  web:
+    external: true

@@ -30,6 +30,7 @@ export type WorkerState = 'starting' | 'running' | 'stopping' | 'stopped' | 'cra
 class Supervisor implements BeforeApplicationShutdown {
   private readonly children = new Map<WorkerName, ChildProcess>();
   private readonly states = new Map<WorkerName, WorkerState>(WORKERS.map((w) => [w, 'stopped']));
+  private shuttingDown = false;
 
   status(): Record<string, WorkerState> {
     return Object.fromEntries(this.states);
@@ -50,6 +51,11 @@ class Supervisor implements BeforeApplicationShutdown {
       const asked = this.states.get(name) === 'stopping';
       this.states.set(name, asked ? 'stopped' : 'crashed');
       console.log(`[supervisor] ${name} exited (${signal ?? code})`);
+      // On a shared demo the next visitor should not find a service somebody else stopped.
+      // start() does nothing if it was started by hand in the meantime.
+      if (config.demo.autoRestartMs > 0 && !this.shuttingDown) {
+        setTimeout(() => !this.shuttingDown && this.start(name), config.demo.autoRestartMs);
+      }
     });
   }
 
@@ -68,6 +74,7 @@ class Supervisor implements BeforeApplicationShutdown {
   }
 
   async beforeApplicationShutdown(): Promise<void> {
+    this.shuttingDown = true;
     const exits = [...this.children.values()].map(
       (child) => new Promise((resolve) => child.once('exit', resolve)),
     );

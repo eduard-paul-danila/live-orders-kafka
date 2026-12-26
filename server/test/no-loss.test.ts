@@ -99,6 +99,23 @@ test('two relays running at once do not publish the same event twice', async () 
   assert.equal(kafka.sent.length, 10);
 });
 
+test('pruning removes old shipped orders with their history and keeps the rest', async () => {
+  const relay = new OutboxRelay(db, new FakeKafka(), 'api');
+  const [old, open, recent] = await orders.place(3);
+  await relay.publishPending();
+  const handler = new StepHandler(db, 'payment');
+  for (const { payload } of await orders.latestPublished(3)) await handler.handle(payload);
+  await db.pool.query("UPDATE orders SET status = 'shipped' WHERE id = ANY($1)", [[old.id, recent.id]]);
+  await db.pool.query("UPDATE orders SET placed_at = now() - interval '7 hours' WHERE id = ANY($1)", [
+    [old.id, open.id],
+  ]);
+
+  await orders.prune(6);
+  assert.deepEqual((await orders.snapshot()).map((o) => o.id).sort(), [open.id, recent.id].sort());
+  assert.equal(await count('effects'), 2);
+  assert.equal(await count('processed_events'), 2);
+});
+
 test('a late event does not move an order backwards', async () => {
   const [order] = await orders.place(1);
   const e = { ...event(), orderId: order.id };

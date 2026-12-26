@@ -7,4 +7,11 @@ export const config = {
   /** Simulated work per order, so a person can follow the orders on the page. */
   workMs: Number(process.env.WORK_MS ?? 700),
   outboxIntervalMs: 200,
+  /** Limits for a public, shared demo (see compose.deploy.yaml). Zero turns one off. */
+  demo: {
+    autoRestartMs: Number(process.env.DEMO_AUTO_RESTART_MS ?? 0),
+    maxOpenOrders: Number(process.env.DEMO_MAX_OPEN_ORDERS ?? 0),
+    actionsPerMinute: Number(process.env.DEMO_ACTIONS_PER_MINUTE ?? 0),
+    retentionHours: Number(process.env.DEMO_RETENTION_HOURS ?? 0),
+  },
 };

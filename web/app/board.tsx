@@ -24,7 +24,7 @@ const STATE_LABEL: Record<string, string> = {
 
 const money = (cents: number) => `€${(cents / 100).toFixed(2)}`;
 
-export function Board() {
+export function Board({ note }: { note?: string }) {
   const { orders, stats, connected, error, send, placeOrders } = useLiveOrders();
 
   const columns = useMemo(() => {
@@ -49,6 +49,10 @@ export function Board() {
         <div>
           <h1>Live orders through Kafka</h1>
           <p>Stop or crash a service while orders are moving. They wait in Kafka until it returns.</p>
+          <p className="links">
+            <a href="https://github.com/eduard-paul-danila/live-orders-kafka">Source code</a>
+            <a href="https://eduarddanila.dev/work/live-orders-kafka">How it was built</a>
+          </p>
         </div>
         <div className="actions">
           <button className="primary" onClick={() => placeOrders(20)}>
@@ -64,6 +68,7 @@ export function Board() {
         </div>
       </header>
 
+      {note && <p className="note">{note}</p>}
       <Summary stats={stats} connected={connected} error={error} />
 
       <div className="scroller">

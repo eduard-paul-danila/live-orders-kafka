@@ -2,6 +2,8 @@
 
 Watch orders move through three services in real time, then **stop or crash a service from the page** and see that no order is lost and none is processed twice.
 
+**[Try it live](https://orders.eduarddanila.dev)** · [Decisions and trade-offs](https://eduarddanila.dev/work/live-orders-kafka)
+
 ![Orders moving through the pipeline while the inventory service is crashed and restarted](docs/demo.gif)
 
 This is a small demo project with made-up data. The payment, inventory and shipping work is simulated by a short pause.
@@ -56,11 +58,20 @@ Together these give at-least-once delivery with effects that happen once.
 ```bash
 cd server && npm ci
 docker compose up -d
-npm test            # 6 tests on a real PostgreSQL: atomic writes, duplicates, outbox retries
+npm test            # 7 tests on a real PostgreSQL: atomic writes, duplicates, outbox retries, pruning
 npm run test:e2e    # stops and crashes each service while 20 orders are moving
 ```
 
 The end-to-end test uses the running stack. It checks that every order ships and counts any step that ran twice; the table of effects has no unique constraint, so a double effect would show up instead of being hidden.
+
+## The public demo
+
+`compose.deploy.yaml` adds what a shared page needs: no published ports, memory limits, a service that comes back 20 seconds after somebody stops it, at most 200 open orders, and finished orders deleted after about 6 hours. Kafka keeps its events for less time than the database keeps their ids, so a replayed event is still recognised.
+
+```bash
+docker network create web   # once, shared with the reverse proxy
+docker compose -f compose.yaml -f compose.deploy.yaml up -d --build
+```
 
 ## Where to look
 
@@ -71,6 +82,7 @@ server/src/
   kafka.ts             client settings and why they matter here
   live.service.ts      follows all topics, reads consumer lag, feeds the page
   supervisor.main.ts   starts, stops and kills the services
+  demo-limits.ts       limits for the public demo, off by default
 web/app/
   board.tsx            the page
   use-live-orders.ts   live stream and order state
@@ -81,4 +93,4 @@ web/app/
 - **One Kafka broker, no replication.** This shows what happens when services fail, not when a disk does.
 - **One PostgreSQL database for all services**, to keep the demo small. Each service only publishes its own outbox rows, so they could be split.
 - **No failed payments or cancellations.** A real flow would need compensating steps, such as a refund when stock runs out.
-- **No login.** The ports are bound to `127.0.0.1`, because anyone who can open the page can stop the services.
+- **No login.** Anyone who can open the page can stop the services, so `compose.yaml` binds its ports to `127.0.0.1` and the public demo has the limits above.
