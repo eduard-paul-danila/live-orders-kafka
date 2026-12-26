@@ -1,0 +1,141 @@
+:root {
+  --bg: #f4f5f2;
+  --surface: #ffffff;
+  --ink: #1d2521;
+  --muted: #5d6963;
+  --line: #d9ddd6;
+  --placed: #d9dfe8;
+  --paid: #f5d98b;
+  --reserved: #b9d3f5;
+  --shipped: #a9dcb9;
+  --good: #1f7a45;
+  --warn: #8a5a00;
+  --bad: #b3261e;
+  --chip-h: 34px;
+  --head-h: 172px;
+  --pad: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+}
+
+main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end; }
+h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.top p { color: var(--muted); margin-top: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+button {
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid #b9c0ba;
+  border-radius: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #eceee9; }
+button:focus-visible { outline: 3px solid #6f9be0; outline-offset: 2px; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary, button.start { background: var(--ink); border-color: var(--ink); color: #fff; }
+button.primary:hover, button.start:hover:not(:disabled) { background: #38443e; }
+button.crash { color: var(--bad); }
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  margin: 24px 0 16px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.summary p { font-weight: 600; }
+.summary.good p { color: var(--good); }
+.summary.warn p { color: var(--warn); }
+.summary.bad, .summary.bad p { color: var(--bad); }
+.summary dl { display: flex; gap: 24px; }
+.summary dl div { display: flex; gap: 6px; align-items: baseline; }
+.summary dt { color: var(--muted); font-size: 13px; }
+.summary dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.scroller { overflow-x: auto; }
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  min-width: 860px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.column { padding: var(--pad); border-left: 1px solid var(--line); transition: background 0.3s; }
+.column:first-child { border-left: 0; }
+.column.down { background: #fbeeec; }
+.column-head { display: flex; justify-content: space-between; align-items: center; height: 26px; }
+h2 { font-size: 17px; }
+.state { font-size: 13px; font-weight: 600; color: var(--muted); }
+.state::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.state.running { color: var(--good); }
+.state.starting, .state.stopping { color: var(--warn); }
+.state.stopped, .state.crashed { color: var(--bad); }
+.count { color: var(--muted); height: 40px; }
+.count strong { font-size: 28px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lag { color: var(--muted); font-size: 13px; height: 24px; font-variant-numeric: tabular-nums; }
+.controls { display: flex; gap: 8px; height: 38px; margin-top: 8px; }
+.lane { height: calc(7 * (var(--chip-h) + 6px) + 16px); }
+.more { height: 20px; color: var(--muted); font-size: 13px; }
+
+/* Every chip lives in one layer and is placed by column, slot and row, so a
+   change of status is a plain CSS transition between two positions. */
+.chips { position: absolute; inset: 0; pointer-events: none; }
+.chip {
+  --inner: calc(25% - 2 * var(--pad));
+  position: absolute;
+  left: calc(var(--col) * 25% + var(--pad) + var(--slot) * (var(--inner) + 6px) / 4);
+  top: calc(var(--head-h) + var(--row) * (var(--chip-h) + 6px));
+  width: calc((var(--inner) - 18px) / 4);
+  height: var(--chip-h);
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  background: var(--placed);
+  transition: left 0.45s ease-in-out, top 0.45s ease-in-out, background 0.45s;
+  animation: appear 0.25s ease-out;
+}
+.chip.paid { background: var(--paid); }
+.chip.reserved { background: var(--reserved); }
+.chip.shipped { background: var(--shipped); }
+
+@keyframes appear { from { opacity: 0; transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { transition: none; animation: none; }
+}
+@media (max-width: 600px) {
+  main { padding: 20px 14px; }
+}
